@@ -1,149 +1,64 @@
-`timescale 1ns / 1ps
+## Nexys A7 constraints for Snake_Top
 
-module Snake_Top(
-    // Clock Stuff
-    input wire clk,
-    input wire rst,
-   
-    // Controls
-    input wire upB,
-    input wire downB,
-    input wire leftB,
-    input wire rightB,
-    input wire centerB,
-   
-    // Map
-    input wire [1:0] mapSelect,
-   
-    // VGA outputs
-    output wire [3:0] VGA_R,
-    output wire [3:0] VGA_G,
-    output wire [3:0] VGA_B,
-    output wire VGA_HS,
-    output wire VGA_VS,
-   
-    // Seven-segment display
-    output wire [7:0] an,
-    output wire [6:0] seg
-    );
-   
-   
-   
-    //Instantiate 7-Segment
-   
-    wire div_clk;      // Digit-scanning clock enable
-    wire [3:0] digit0, digit1, digit2, digit3;
-    wire [3:0] digit4, digit5, digit6, digit7;
-    // 1 kHz digit-scanning tick (100 MHz / 100,000)
-    clock_div #(.maxCount(100_000)) scanDiv(.clk(clk), .rst(rst), .tick(div_clk));
-   
-    // Score from main_game (declared here so it can be used below)
-    wire [6:0] score;
-   
-    // High score: kept until rst, survives restarts
-    reg [6:0] highScore = 7'd0;
-    always @(posedge clk) begin
-        if (rst)
-            highScore <= 7'd0;
-        else if (score > highScore)
-            highScore <= score;
-    end
-   
-    // Show both scores x10: tens digit -> hundreds place, ones digit -> tens place,
-    // last digit always 0. Each apple adds 2 to score, so 20 points per apple.
-    localparam blank = 4'd15;
-    wire [3:0] scoreHund = score / 10;
-    wire [3:0] scoreTens = score % 10;
-    wire [3:0] highHund  = highScore / 10;
-    wire [3:0] highTens  = highScore % 10;
-   
-    // Layout:  AN7 AN6 AN5 | AN4 AN3 | AN2 AN1 AN0
-    //          high score  |  blank  | score
-    assign digit0 = 4'd0;                                                     // score ones
-    assign digit1 = (scoreHund == 0 && scoreTens == 0) ? blank : scoreTens;  // score tens
-    assign digit2 = (scoreHund == 0) ? blank : scoreHund;                    // score hundreds
-    assign digit3 = blank;
-    assign digit4 = blank;
-    assign digit5 = 4'd0;                                                     // high score ones
-    assign digit6 = (highHund == 0 && highTens == 0) ? blank : highTens;     // high score tens
-    assign digit7 = (highHund == 0) ? blank : highHund;                      // high score hundreds
-   
-    seven_seg SS(
-        .clk(clk),
-        .rst(rst),
-        .div_clk(div_clk),
-        .digit0(digit0),
-        .digit1(digit1),
-        .digit2(digit2),
-        .digit3(digit3),
-        .digit4(digit4),
-        .digit5(digit5),
-        .digit6(digit6),
-        .digit7(digit7),
-        .an(an),
-        .seg(seg)
-    );
-   
-   
-   
-    // Debounced buttons
-   
-    wire upDB, downDB, leftDB, rightDB;
-    wire centerPulse;
-   
-    Debouncer db_up     (.clk(clk), .rst(rst), .button(upB),     .dbButton(upDB),    .pulse());
-    Debouncer db_down   (.clk(clk), .rst(rst), .button(downB),   .dbButton(downDB),  .pulse());
-    Debouncer db_left   (.clk(clk), .rst(rst), .button(leftB),   .dbButton(leftDB),  .pulse());
-    Debouncer db_right  (.clk(clk), .rst(rst), .button(rightB),  .dbButton(rightDB), .pulse());
-    Debouncer db_center (.clk(clk), .rst(rst), .button(centerB), .dbButton(),        .pulse(centerPulse));
-   
-   
-   
-    // Clock Divider for Game Movement
-   
-    wire gameTick;
-    clock_div #(.maxCount(12_500_000)) cDiv(.clk(clk), .rst(rst), .tick(gameTick));
-   
-   
-   
-    // VGA Control (first, so x and y are declared before use)
-   
-    wire vidOn;
-    wire [9:0] x, y;
-    VGA_Control VGA(
-        .clk(clk), .rst(rst),
-        .x(x), .y(y), .vidOn(vidOn),
-        .vsync(VGA_VS), .hsync(VGA_HS)
-    );
-   
-   
-   
-    // Main Game
-   
-    wire inSnake, inHead, inFood, inWall;
-    wire [1:0] state;
-   
-    main_game MG(
-        .clk(clk), .rst(rst), .tick(gameTick),
-        .upB(upDB), .downB(downDB), .leftB(leftDB), .rightB(rightDB),
-        .centerB(centerPulse),
-        .mapSelect(mapSelect),
-        .qx(x[9:4]), .qy(y[8:4]),
-        .qsnake(inSnake), .qhead(inHead), .qfood(inFood), .qwall(inWall),
-        .map(),
-        .state(state),
-        .score(score)
-    );
-   
-    // Renderer
-    wire [11:0] rgb;
-   
-    renderer Rend(
-        .vidOn(vidOn), .x(x), .y(y),
-        .inSnake(inSnake), .inHead(inHead), .inFood(inFood), .inWall(inWall),
-        .state(state), .rgb(rgb)
-    );
-   
-    assign {VGA_R, VGA_G, VGA_B} = rgb;
-   
-endmodule
+## 100 MHz clock
+set_property -dict { PACKAGE_PIN E3  IOSTANDARD LVCMOS33 } [get_ports { clk }]
+create_clock -add -name sys_clk_pin -period 10.00 -waveform {0 5} [get_ports { clk }]
+
+## Reset (SW15, up = reset)
+set_property -dict { PACKAGE_PIN V10 IOSTANDARD LVCMOS33 } [get_ports { rst }]
+
+## Map select (SW1, SW0)
+set_property -dict { PACKAGE_PIN J15 IOSTANDARD LVCMOS33 } [get_ports { mapSelect[0] }]
+set_property -dict { PACKAGE_PIN L16 IOSTANDARD LVCMOS33 } [get_ports { mapSelect[1] }]
+
+## Push buttons
+set_property -dict { PACKAGE_PIN N17 IOSTANDARD LVCMOS33 } [get_ports { centerB }]
+set_property -dict { PACKAGE_PIN M18 IOSTANDARD LVCMOS33 } [get_ports { upB }]
+set_property -dict { PACKAGE_PIN P18 IOSTANDARD LVCMOS33 } [get_ports { downB }]
+set_property -dict { PACKAGE_PIN P17 IOSTANDARD LVCMOS33 } [get_ports { leftB }]
+set_property -dict { PACKAGE_PIN M17 IOSTANDARD LVCMOS33 } [get_ports { rightB }]
+
+## VGA red
+set_property -dict { PACKAGE_PIN A3  IOSTANDARD LVCMOS33 } [get_ports { VGA_R[0] }]
+set_property -dict { PACKAGE_PIN B4  IOSTANDARD LVCMOS33 } [get_ports { VGA_R[1] }]
+set_property -dict { PACKAGE_PIN C5  IOSTANDARD LVCMOS33 } [get_ports { VGA_R[2] }]
+set_property -dict { PACKAGE_PIN A4  IOSTANDARD LVCMOS33 } [get_ports { VGA_R[3] }]
+
+## VGA green
+set_property -dict { PACKAGE_PIN C6  IOSTANDARD LVCMOS33 } [get_ports { VGA_G[0] }]
+set_property -dict { PACKAGE_PIN A5  IOSTANDARD LVCMOS33 } [get_ports { VGA_G[1] }]
+set_property -dict { PACKAGE_PIN B6  IOSTANDARD LVCMOS33 } [get_ports { VGA_G[2] }]
+set_property -dict { PACKAGE_PIN A6  IOSTANDARD LVCMOS33 } [get_ports { VGA_G[3] }]
+
+## VGA blue
+set_property -dict { PACKAGE_PIN B7  IOSTANDARD LVCMOS33 } [get_ports { VGA_B[0] }]
+set_property -dict { PACKAGE_PIN C7  IOSTANDARD LVCMOS33 } [get_ports { VGA_B[1] }]
+set_property -dict { PACKAGE_PIN D7  IOSTANDARD LVCMOS33 } [get_ports { VGA_B[2] }]
+set_property -dict { PACKAGE_PIN D8  IOSTANDARD LVCMOS33 } [get_ports { VGA_B[3] }]
+
+## VGA sync
+set_property -dict { PACKAGE_PIN B11 IOSTANDARD LVCMOS33 } [get_ports { VGA_HS }]
+set_property -dict { PACKAGE_PIN B12 IOSTANDARD LVCMOS33 } [get_ports { VGA_VS }]
+
+## Seven-segment cathodes (seg[0] = CA ... seg[6] = CG)
+set_property -dict { PACKAGE_PIN T10 IOSTANDARD LVCMOS33 } [get_ports { seg[0] }]
+set_property -dict { PACKAGE_PIN R10 IOSTANDARD LVCMOS33 } [get_ports { seg[1] }]
+set_property -dict { PACKAGE_PIN K16 IOSTANDARD LVCMOS33 } [get_ports { seg[2] }]
+set_property -dict { PACKAGE_PIN K13 IOSTANDARD LVCMOS33 } [get_ports { seg[3] }]
+set_property -dict { PACKAGE_PIN P15 IOSTANDARD LVCMOS33 } [get_ports { seg[4] }]
+set_property -dict { PACKAGE_PIN T11 IOSTANDARD LVCMOS33 } [get_ports { seg[5] }]
+set_property -dict { PACKAGE_PIN L18 IOSTANDARD LVCMOS33 } [get_ports { seg[6] }]
+
+## Seven-segment anodes
+set_property -dict { PACKAGE_PIN J17 IOSTANDARD LVCMOS33 } [get_ports { an[0] }]
+set_property -dict { PACKAGE_PIN J18 IOSTANDARD LVCMOS33 } [get_ports { an[1] }]
+set_property -dict { PACKAGE_PIN T9  IOSTANDARD LVCMOS33 } [get_ports { an[2] }]
+set_property -dict { PACKAGE_PIN J14 IOSTANDARD LVCMOS33 } [get_ports { an[3] }]
+set_property -dict { PACKAGE_PIN P14 IOSTANDARD LVCMOS33 } [get_ports { an[4] }]
+set_property -dict { PACKAGE_PIN T14 IOSTANDARD LVCMOS33 } [get_ports { an[5] }]
+set_property -dict { PACKAGE_PIN K2  IOSTANDARD LVCMOS33 } [get_ports { an[6] }]
+set_property -dict { PACKAGE_PIN U13 IOSTANDARD LVCMOS33 } [get_ports { an[7] }]
+
+## Board configuration voltage
+set_property CFGBVS VCCO [current_design]
+set_property CONFIG_VOLTAGE 3.3 [current_design]
