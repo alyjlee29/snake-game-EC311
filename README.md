@@ -30,7 +30,8 @@ Code overview:
 5. seven_seg: Converts the score and high score information into signals
   for the seven-segment display
 7. maps: Defines and stores three different obstacle layouts. One with no obstacle,
-  one with 4 blocks at 4 corner, one with rectangular walls with small entrance.
+  one with 4 blocks at 4 corner, one with rectangular walls with small entrance
+  at the corners.
 9. renderer: Determines the color and appearance of each game object,
   including the snake, food, obstacles, and background.
 11. main_game: Handles the main game logic, including snake movement,
