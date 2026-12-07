@@ -19,7 +19,9 @@ How to run:
 6. Program the FPGA board.
 7. Connect the board to a VGA monitor.
 8. Press the central button to begin playing and use
-  the directional buttons to control the snake.
+  the directional buttons to control the snake. Change
+  map by using the 2 far most right switches.
+  Map 1: 00, map 2: 01, map 3: 10
 
 Code overview: 
 1. Debouncer: Filters button signals to prevent unintended multiple
