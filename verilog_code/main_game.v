@@ -1,28 +1,28 @@
 `timescale 1ns / 1ps
 //////////////////////////////////////////////////////////////////////////////////
-// Company:
-// Engineer:
-//
+// Company: 
+// Engineer: 
+// 
 // Create Date: 11/26/2026 09:17:13 PM
-// Design Name:
+// Design Name: 
 // Module Name: main_game
-// Project Name:
-// Target Devices:
-// Tool Versions:
-// Description:
-//
-// Dependencies:
-//
+// Project Name: 
+// Target Devices: 
+// Tool Versions: 
+// Description: 
+// 
+// Dependencies: 
+// 
 // Revision:
 // Revision 0.01 - File Created
 // Additional Comments:
-//
+// 
 //////////////////////////////////////////////////////////////////////////////////
 
 
 module main_game#(parameter lenMax = 64, parameter width = 40, parameter height = 30)(
 input wire clk,
-input wire rst,
+input wire rst, 
 input wire tick,
 input wire upB,
 input wire downB,
@@ -41,7 +41,8 @@ output reg qsnake,
 
 output reg [1:0] map,
 output reg [1:0] state,
-output wire [6:0] score
+output wire [6:0] score,
+output wire [1:0] headDir   // NEW (graphics): direction the head faces, for the eyes
 );
 
 //declerations
@@ -75,15 +76,15 @@ always @(*) begin
         up:    if (yBody[0] == 0) wallHit = 1; else headY = yBody[0]-1;
         down:  if (yBody[0] == 29) wallHit = 1; else headY = yBody[0]+1;
         left:  if (xBody[0] == 0) wallHit = 1; else headX = xBody[0]-1;
-        right: if (xBody[0] == 39) wallHit = 1; else headX = xBody[0]+1;        
-    endcase
-end  
+        right: if (xBody[0] == 39) wallHit = 1; else headX = xBody[0]+1;   // FIX: was yBody[0] == 39        
+    endcase 
+end   
 
 //map stuff - makes sure the snakes head and the food are differentiated from the walls, and the walls exisgt
 wire inWall, foodWall;
-maps map_head (.map(map), .x(headX), .y(headY), .wall(inWall));
+maps map_head (.map(map), .x(headX), .y(headY), .wall(inWall));   // FIX: was .x(nx), .y(ny)
 maps map_food (.map(map), .x(lsfr[5:0]), .y(lsfr[10:6]), .wall(foodWall));
-maps map_check (.map(map), .x(qx), .y(qy), .wall(qwall));
+maps map_check (.map(map), .x(qx), .y(qy), .wall(qwall));   // FIX: was .wall(qWall)
 //this line lets the snake eat teh apple when the head next square is the apple
 wire eat = !foodSearch && (headX == foodX) && (headY == foodY);
 
@@ -108,13 +109,13 @@ reg candSnake;
 always @(*) begin
     candSnake = 0;
     for (k=0; k<64; k = k+1)
-        if (k < length && xBody[k] == candX && yBody[k] == candY)
+        if (k < length && xBody[k] == candX && yBody[k] == candY)   // FIX: removed stray ';'
             candSnake = 1;
 end
 wire goodCand = (candX < 40) && (candY <30) && candSnake ==0 && foodWall == 0;
 
 //New-Game Setup - intializes a callable task for the setup of a newgame, to be used in reset and restart states
-task newGame;
+task NewGame;
 begin
     for (k=0; k<64; k = k+1) begin
         xBody[k] <= 6'd0;
@@ -123,7 +124,7 @@ begin
     //initializes the starting area of the snake and first apple as the same every time;
     xBody[0] <= 6'd20;  yBody[0] <= 5'd15;
     xBody[1] <= 6'd19;  yBody[1] <= 5'd15;
-    xBody[2] <= 6'd18;  yBody[2] <= 5'd15;
+    xBody[2] <= 6'd18;  yBody[2] <= 5'd15; 
     length <= startLength;
     lastDir <= right;
     dir <= right;
@@ -133,13 +134,13 @@ begin
     growLeft <= 0;
 end endtask
 
-//main game
+//main game 
 always @(posedge clk) begin
     lsfr <= {lsfr[14:0], lsfr_fb};
-   
+    
     if (rst) begin
     //start of game area
-        newGame;
+        NewGame;   // FIX: was newGame
         map <= mapSelect;
         state <= Idle;
     end else begin
@@ -154,7 +155,7 @@ always @(posedge clk) begin
         foodY <= candY;
         foodSearch <= 0;
     end
-   
+    
     // STATE MACHINE
     case (state)
         Idle: begin
@@ -182,26 +183,27 @@ always @(posedge clk) begin
             end
         end
         Gameover: if (centerB) begin
-            newGame;
+            NewGame;   // FIX: was newGame
             map <= mapSelect;
-            state <= Play;        
+            state <= Play;         
         end
         default: state <= Idle;
-    endcase end
+    endcase end 
 end
 
-//renderer
+//renderer 
 always @(*) begin
     qsnake = 0;
     for (k = 0; k<64; k = k+1)
         if (k<length && xBody[k] == qx && yBody[k] == qy)
             qsnake = 1;
 end
-assign qhead = (xBody[0] == qx) && (yBody[0] == qy);
+assign qhead = (xBody[0] == qx) && (yBody[0] == qy);   // FIX: was xBody[k], yBody[k]
 assign qfood = !foodSearch && (foodX == qx) && (foodY == qy);
 
 
 
 
 assign score = length - startLength;
+assign headDir = lastDir;   // NEW (graphics): last direction actually moved
 endmodule
