@@ -1,8 +1,9 @@
 Snake Game
 Alyssa Lee, Trevor Weisz, Harley Vuong, Sam Sherman
 Video link: https://drive.google.com/file/d/146ZGYu9kcxtfARbMoYBFzKBJHGMzF2dv/view?usp=sharing
+Video Title: FPGA Snake Game 
 
-Overview: 
+Description: 
 The project is an FPGA-based Snake game developed using Verilog HDL. 
 Players control a snake to collect food, increase their score and length,
 and avoid obstacles and collisions. The game features three maps, each with a 
