@@ -1,6 +1,6 @@
 Snake Game
 Alyssa Lee, Trevor Weisz, Harley Vuong, Sam Sherman
-Video link: 
+Video link: https://drive.google.com/file/d/146ZGYu9kcxtfARbMoYBFzKBJHGMzF2dv/view?usp=sharing
 
 Overview: 
 The project is an FPGA-based Snake game developed using Verilog HDL. 
